@@ -2,6 +2,7 @@ package de.bytestore.plugin.view.plugin;
 
 import com.vaadin.flow.component.ClickEvent;
 import com.vaadin.flow.component.grid.Grid;
+import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.shared.Tooltip;
@@ -10,6 +11,7 @@ import de.bytestore.plugin.entity.Plugin;
 import de.bytestore.plugin.entity.PluginState;
 import de.bytestore.plugin.service.PluginService;
 import de.bytestore.plugin.service.UpdateService;
+import de.bytestore.plugin.store.configuration.PluginStoreProperties;
 import de.bytestore.plugin.view.pluginupload.PluginUploadView;
 import io.jmix.core.LoadContext;
 import io.jmix.core.Messages;
@@ -100,6 +102,9 @@ public class PluginListView extends StandardListView<Plugin> {
     @ViewComponent
     private JmixButton stopButton;
 
+    @ViewComponent
+    private JmixButton pluginStoreButton;
+
     @Autowired
     private Dialogs dialogs;
 
@@ -109,6 +114,9 @@ public class PluginListView extends StandardListView<Plugin> {
     private ViewNavigators viewNavigators;
     @Autowired
     private DialogWindows dialogWindows;
+
+    @Autowired
+    private PluginStoreProperties pluginStoreProperties;
 
     /**
      * Initializes the plugin list view by configuring the plugins data grid and adding component columns
@@ -123,6 +131,9 @@ public class PluginListView extends StandardListView<Plugin> {
      */
     @Subscribe
     public void onInit(final InitEvent event) {
+        pluginStoreButton.setVisible(pluginStoreProperties.isEnabled());
+        pluginStoreButton.addClickListener(clickEvent -> UI.getCurrent().navigate("store"));
+
         // Add Version Badge.
         Grid.Column<Plugin> versionIO = pluginsDataGrid.addComponentColumn(plugin -> {
             String colorIO = "success";

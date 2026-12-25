@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                      http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd"
+        objectQuotingStrategy="QUOTE_ONLY_RESERVED_WORDS">
+    <changeSet id="1" author="plugin-store">
+        <createTable tableName="PLUGIN_STORE_PLUGIN">
+            <column name="ID" type="UUID"><constraints nullable="false" primaryKey="true" primaryKeyName="PK_PLUGIN_STORE_PLUGIN"/></column>
+            <column name="SLUG" type="VARCHAR(120)"><constraints nullable="false"/></column>
+            <column name="NAME" type="VARCHAR(200)"><constraints nullable="false"/></column>
+            <column name="SUMMARY" type="VARCHAR(500)"><constraints nullable="false"/></column>
+            <column name="DESCRIPTION" type="CLOB"/>
+            <column name="RELEASE_NOTES" type="CLOB"/>
+            <column name="PUBLISHER_ID" type="VARCHAR(255)"><constraints nullable="false"/></column>
+            <column name="PUBLISHER_NAME" type="VARCHAR(200)"><constraints nullable="false"/></column>
+            <column name="VERSION" type="VARCHAR(80)"><constraints nullable="false"/></column>
+            <column name="PRICE" type="DECIMAL(19,4)" defaultValueNumeric="0"><constraints nullable="false"/></column>
+            <column name="CURRENCY" type="VARCHAR(3)" defaultValue="EUR"><constraints nullable="false"/></column>
+            <column name="CATEGORIES" type="VARCHAR(2000)"/>
+            <column name="TAGS" type="VARCHAR(2000)"/>
+            <column name="SUPPORTED_JMIX_VERSIONS" type="VARCHAR(500)"/>
+            <column name="EXTERNAL_LINKS" type="CLOB"/>
+            <column name="LOGO_PATH" type="VARCHAR(500)"/>
+            <column name="ARTIFACT_PATH" type="VARCHAR(500)"/>
+            <column name="PUBLISHED" type="BOOLEAN" defaultValueBoolean="false"><constraints nullable="false"/></column>
+            <column name="ACTIVE" type="BOOLEAN" defaultValueBoolean="true"><constraints nullable="false"/></column>
+            <column name="DOWNLOAD_COUNT" type="BIGINT" defaultValueNumeric="0"><constraints nullable="false"/></column>
+            <column name="CREATED_AT" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+            <column name="UPDATED_AT" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+            <column name="PUBLISHED_AT" type="TIMESTAMP WITH TIME ZONE"/>
+        </createTable>
+        <addUniqueConstraint tableName="PLUGIN_STORE_PLUGIN" columnNames="SLUG" constraintName="UK_PLUGIN_STORE_SLUG"/>
+        <createIndex tableName="PLUGIN_STORE_PLUGIN" indexName="IDX_PLUGIN_STORE_PUBLISHED">
+            <column name="PUBLISHED"/><column name="ACTIVE"/>
+        </createIndex>
+        <createIndex tableName="PLUGIN_STORE_PLUGIN" indexName="IDX_PLUGIN_STORE_PUBLISHER">
+            <column name="PUBLISHER_ID"/>
+        </createIndex>
+        <createIndex tableName="PLUGIN_STORE_PLUGIN" indexName="IDX_PLUGIN_STORE_PUBLISHED_AT">
+            <column name="PUBLISHED"/><column name="ACTIVE"/><column name="PUBLISHED_AT"/>
+        </createIndex>
+        <createIndex tableName="PLUGIN_STORE_PLUGIN" indexName="IDX_PLUGIN_STORE_PRICE">
+            <column name="PUBLISHED"/><column name="ACTIVE"/><column name="PRICE"/>
+        </createIndex>
+        <createIndex tableName="PLUGIN_STORE_PLUGIN" indexName="IDX_PLUGIN_STORE_DOWNLOADS">
+            <column name="PUBLISHED"/><column name="ACTIVE"/><column name="DOWNLOAD_COUNT"/>
+        </createIndex>
+
+        <createTable tableName="PLUGIN_STORE_PURCHASE">
+            <column name="ID" type="UUID"><constraints nullable="false" primaryKey="true" primaryKeyName="PK_PLUGIN_STORE_PURCHASE"/></column>
+            <column name="PLUGIN_ID" type="UUID"><constraints nullable="false"/></column>
+            <column name="USER_ID" type="VARCHAR(255)"><constraints nullable="false"/></column>
+            <column name="TRANSACTION_ID" type="VARCHAR(255)"><constraints nullable="false"/></column>
+            <column name="PRICE" type="DECIMAL(19,4)"><constraints nullable="false"/></column>
+            <column name="CURRENCY" type="VARCHAR(3)"><constraints nullable="false"/></column>
+            <column name="PURCHASED_AT" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+        </createTable>
+        <addUniqueConstraint tableName="PLUGIN_STORE_PURCHASE" columnNames="TRANSACTION_ID" constraintName="UK_PLUGIN_STORE_TRANSACTION"/>
+        <addForeignKeyConstraint baseTableName="PLUGIN_STORE_PURCHASE" baseColumnNames="PLUGIN_ID"
+                                 referencedTableName="PLUGIN_STORE_PLUGIN" referencedColumnNames="ID"
+                                 constraintName="FK_PLUGIN_STORE_PURCHASE_PLUGIN"/>
+        <createIndex tableName="PLUGIN_STORE_PURCHASE" indexName="IDX_PLUGIN_STORE_PURCHASE_USER_PLUGIN">
+            <column name="USER_ID"/><column name="PLUGIN_ID"/>
+        </createIndex>
+
+        <createTable tableName="PLUGIN_STORE_LICENSE">
+            <column name="ID" type="UUID"><constraints nullable="false" primaryKey="true" primaryKeyName="PK_PLUGIN_STORE_LICENSE"/></column>
+            <column name="PLUGIN_ID" type="UUID"><constraints nullable="false"/></column>
+            <column name="PURCHASE_ID" type="UUID"><constraints nullable="false"/></column>
+            <column name="USER_ID" type="VARCHAR(255)"><constraints nullable="false"/></column>
+            <column name="LICENSE_KEY" type="VARCHAR(64)"><constraints nullable="false"/></column>
+            <column name="ACTIVE" type="BOOLEAN" defaultValueBoolean="true"><constraints nullable="false"/></column>
+            <column name="CREATED_AT" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+        </createTable>
+        <addUniqueConstraint tableName="PLUGIN_STORE_LICENSE" columnNames="LICENSE_KEY" constraintName="UK_PLUGIN_STORE_LICENSE_KEY"/>
+        <addForeignKeyConstraint baseTableName="PLUGIN_STORE_LICENSE" baseColumnNames="PLUGIN_ID"
+                                 referencedTableName="PLUGIN_STORE_PLUGIN" referencedColumnNames="ID"
+                                 constraintName="FK_PLUGIN_STORE_LICENSE_PLUGIN"/>
+        <addForeignKeyConstraint baseTableName="PLUGIN_STORE_LICENSE" baseColumnNames="PURCHASE_ID"
+                                 referencedTableName="PLUGIN_STORE_PURCHASE" referencedColumnNames="ID"
+                                 constraintName="FK_PLUGIN_STORE_LICENSE_PURCHASE"/>
+        <createIndex tableName="PLUGIN_STORE_LICENSE" indexName="IDX_PLUGIN_STORE_LICENSE_USER_PLUGIN">
+            <column name="USER_ID"/><column name="PLUGIN_ID"/><column name="ACTIVE"/>
+        </createIndex>
+
+        <createTable tableName="PLUGIN_STORE_IMAGE">
+            <column name="ID" type="UUID"><constraints nullable="false" primaryKey="true" primaryKeyName="PK_PLUGIN_STORE_IMAGE"/></column>
+            <column name="PLUGIN_ID" type="UUID"><constraints nullable="false"/></column>
+            <column name="STORAGE_PATH" type="VARCHAR(500)"><constraints nullable="false"/></column>
+            <column name="ALT_TEXT" type="VARCHAR(300)"/>
+            <column name="DISPLAY_ORDER" type="INTEGER" defaultValueNumeric="0"><constraints nullable="false"/></column>
+            <column name="UPLOADED_AT" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+        </createTable>
+        <addForeignKeyConstraint baseTableName="PLUGIN_STORE_IMAGE" baseColumnNames="PLUGIN_ID"
+                                 referencedTableName="PLUGIN_STORE_PLUGIN" referencedColumnNames="ID"
+                                 constraintName="FK_PLUGIN_STORE_IMAGE_PLUGIN"/>
+        <createIndex tableName="PLUGIN_STORE_IMAGE" indexName="IDX_PLUGIN_STORE_IMAGE_PLUGIN">
+            <column name="PLUGIN_ID"/><column name="DISPLAY_ORDER"/>
+        </createIndex>
+
+        <createTable tableName="PLUGIN_STORE_VERSION">
+            <column name="ID" type="UUID"><constraints nullable="false" primaryKey="true" primaryKeyName="PK_PLUGIN_STORE_VERSION"/></column>
+            <column name="PLUGIN_ID" type="UUID"><constraints nullable="false"/></column>
+            <column name="VERSION" type="VARCHAR(80)"><constraints nullable="false"/></column>
+            <column name="ARTIFACT_PATH" type="VARCHAR(500)"><constraints nullable="false"/></column>
+            <column name="RELEASE_NOTES" type="CLOB"/>
+            <column name="SUPPORTED_JMIX_VERSIONS" type="VARCHAR(500)"/>
+            <column name="RELEASED_AT" type="TIMESTAMP WITH TIME ZONE"><constraints nullable="false"/></column>
+        </createTable>
+        <addUniqueConstraint tableName="PLUGIN_STORE_VERSION" columnNames="PLUGIN_ID, VERSION"
+                             constraintName="UK_PLUGIN_STORE_VERSION"/>
+        <addForeignKeyConstraint baseTableName="PLUGIN_STORE_VERSION" baseColumnNames="PLUGIN_ID"
+                                 referencedTableName="PLUGIN_STORE_PLUGIN" referencedColumnNames="ID"
+                                 constraintName="FK_PLUGIN_STORE_VERSION_PLUGIN"/>
+        <createIndex tableName="PLUGIN_STORE_VERSION" indexName="IDX_PLUGIN_STORE_VERSION_PLUGIN">
+            <column name="PLUGIN_ID"/><column name="RELEASED_AT"/>
+        </createIndex>
+    </changeSet>
+</databaseChangeLog>

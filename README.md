@@ -260,6 +260,160 @@ To enable exact version checks, you need to add this line to your `application.p
 plugins.version.exact=true
 ```
 
+## Plugin Store
+
+The add-on provides an optional marketplace accessible from the Plugin List view at `/store`, with plugin detail routes
+at `/store/{slug}` and a REST API under `/api/store`. The store has its own persisted plugin, image, version, purchase,
+and license records; it does not change the installed-plugin lifecycle or the existing remote repository browser.
+
+### Configuration
+
+The store is enabled by default. Add the following settings to the host application's `application.properties` to
+override its defaults:
+
+```properties
+jmix.store.enabled=true
+jmix.store.currency=EUR
+jmix.store.paid-plugins.enabled=true
+jmix.store.developer-portal.enabled=true
+jmix.store.auth.enabled=false
+jmix.store.pagination.default-page-size=20
+jmix.store.pagination.max-page-size=100
+jmix.store.uploads.enabled=true
+jmix.store.uploads.max-file-size=10MB
+jmix.store.uploads.max-expanded-archive-size=100MB
+jmix.store.uploads.directory=./plugin-store/uploads
+spring.servlet.multipart.max-file-size=10MB
+spring.servlet.multipart.max-request-size=11MB
+```
+
+Setting `jmix.store.enabled=false` removes the store service, REST controller, and store routes. With authentication
+left disabled and no provider registered, visitors can browse and download published free plugins; publishing,
+developer uploads, paid checkouts, and paid downloads remain protected. Set `jmix.store.paid-plugins.enabled=false`
+to hide paid listings and reject paid-plugin publication or purchase operations. Uploads are stored outside the web
+root and only PNG/JPEG images and valid JAR archives are accepted.
+
+### REST API
+
+- `GET /api/store/plugins` accepts `query`, `priceType` (`ALL`, `FREE`, `PAID`), `minimumPrice`, `maximumPrice`,
+  `category`, `sort` (`NEWEST`, `POPULAR`, `PRICE_ASC`, `PRICE_DESC`, `NAME`), `page`, and `pageSize` filters.
+- `GET /api/store/plugins/{slug}` returns public details; `/screenshots`, `/versions`, and `/logo` expose associated
+  public media and release history.
+- `GET /api/store/plugins/{slug}/download` downloads free artifacts publicly and requires an active local license
+  plus the host auth provider's entitlement check for paid artifacts.
+- `GET /api/store/plugins/{slug}/versions/{version}/download` applies the same download rules to a specific release.
+- `POST /api/store/plugins`, `PUT /api/store/plugins/{id}`, and `PATCH /api/store/plugins/{id}/publication` provide
+  the developer publishing workflow. Upload artifacts, logos, and screenshots using multipart `file` fields at the
+  corresponding `/artifact`, `/logo`, and `/screenshots` paths.
+- Replace a logo by uploading another image; remove it with `DELETE /api/store/plugins/{id}/logo`. Remove a screenshot
+  with `DELETE /api/store/plugins/{id}/screenshots/{imageId}`.
+- `POST /api/store/plugins/{id}/checkout` creates a payment checkout session; after the provider's return flow,
+  `POST /api/store/purchases/complete` asks the server-side provider to verify the payment and issues a license.
+
+Store plugin write endpoints require `jmix.store.auth.enabled=true` and an implementation of
+`PluginStoreAuthProvider`. The caller must be authenticated and either own the plugin or have `store:admin` to manage
+it; creation additionally requires `store:publish` or `store:admin`. The host application supplies stable user IDs and
+maps these permission strings to its own role system.
+
+### Authentication and Payment Extensions
+
+Implement `PluginStoreAuthProvider` as a Spring bean to connect the store to the host identity system. Its
+`isAuthenticated()` and `getCurrentUserId()` methods identify the current caller, `hasPermission()` implements
+`store:publish` / `store:admin`, and `hasPurchased(userId, pluginId)` confirms the host-side paid entitlement. The
+store also checks for an active `PluginStoreLicense` before serving a paid download, so both checks must agree.
+
+For example, delegate each decision to the host application's existing identity and permission services:
+
+```java
+import de.bytestore.plugin.store.PluginStoreAuthProvider;
+import org.springframework.stereotype.Component;
+
+import java.util.Optional;
+import java.util.UUID;
+
+@Component
+public class ApplicationStoreAuthProvider implements PluginStoreAuthProvider {
+    private final ApplicationIdentity identity;
+    private final ApplicationPermissions permissions;
+    private final PluginEntitlements entitlements;
+
+    public ApplicationStoreAuthProvider(ApplicationIdentity identity,
+                                         ApplicationPermissions permissions,
+                                         PluginEntitlements entitlements) {
+        this.identity = identity;
+        this.permissions = permissions;
+        this.entitlements = entitlements;
+    }
+
+    @Override
+    public boolean isAuthenticated() {
+        return identity.isAuthenticated();
+    }
+
+    @Override
+    public Optional<String> getCurrentUserId() {
+        return identity.currentUserId();
+    }
+
+    @Override
+    public boolean hasPermission(String permission) {
+        return permissions.hasPermission(permission);
+    }
+
+    @Override
+    public boolean hasPurchased(String userId, UUID pluginId) {
+        return entitlements.hasPluginEntitlement(userId, pluginId);
+    }
+}
+```
+
+`ApplicationIdentity`, `ApplicationPermissions`, and `PluginEntitlements` are host-owned services; the add-on does
+not provide or assume their implementations.
+
+Implement `PluginStorePaymentProvider` as a Spring bean to enable paid plugins. `createCheckoutSession()` should
+return an HTTPS checkout URI and opaque provider reference. `verifyPayment()` must perform a server-side verification
+and return the verified transaction ID, plugin ID, user ID, amount, and currency. The store compares those values to
+the current user and current plugin price before creating a purchase and license; client-supplied payment status is
+never accepted as proof. No specific payment processor or identity provider is bundled.
+
+The provider's payment gateway client is likewise host-owned; its adapter maps only verified gateway results into the
+store contract:
+
+```java
+import de.bytestore.plugin.store.PluginStorePaymentProvider;
+import org.springframework.stereotype.Component;
+
+@Component
+public class ApplicationStorePaymentProvider implements PluginStorePaymentProvider {
+    private final PaymentGatewayClient gateway;
+
+    public ApplicationStorePaymentProvider(PaymentGatewayClient gateway) {
+        this.gateway = gateway;
+    }
+
+    @Override
+    public CheckoutSession createCheckoutSession(PaymentRequest request) {
+        var session = gateway.createSession(request.pluginId(), request.userId(), request.amount(), request.currency());
+        return new CheckoutSession(session.reference(), session.checkoutUri());
+    }
+
+    @Override
+    public PaymentVerification verifyPayment(PaymentConfirmation confirmation) {
+        var receipt = gateway.verify(confirmation.reference());
+        return new PaymentVerification(receipt.isPaid(), receipt.transactionId(), receipt.pluginId(),
+                receipt.userId(), receipt.amount(), receipt.currency());
+    }
+}
+```
+
+Replace the host-specific gateway types and calls with the selected provider's server SDK. The store's verification
+logic remains provider-agnostic.
+
+Categories and tags in plugin metadata are supplied as comma- or pipe-separated values and stored as normalized token
+lists. `externalLinks` is a JSON array of objects containing `url` and optional `title` / `icon`; external links must use HTTPS. Uploading
+a JAR records a version-history entry from the plugin's current `version`, description, and supported Jmix versions.
+Update that metadata before uploading each release. Ratings are not collected by this initial store implementation.
+
 ## Troubleshooting:
 
 No Extensions getting found?
