@@ -12,6 +12,7 @@ import jakarta.persistence.UniqueConstraint;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
+/** Persisted license granting a user access to a purchased plugin. */
 @JmixEntity
 @Entity(name = "plugin_StoreLicense")
 @Table(name = "PLUGIN_STORE_LICENSE", indexes = @Index(name = "IDX_PLUGIN_STORE_LICENSE_USER_PLUGIN", columnList = "USER_ID, PLUGIN_ID, ACTIVE"),

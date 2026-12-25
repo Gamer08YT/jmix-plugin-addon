@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import java.nio.file.Path;
 import java.util.UUID;
 
+/** Resolves current and historical plugin artifacts after enforcing free or licensed access rules. */
 @Service
 @ConditionalOnProperty(prefix = "jmix.store", name = "enabled", havingValue = "true", matchIfMissing = true)
 public class PluginStoreDownloadService {
@@ -20,6 +21,7 @@ public class PluginStoreDownloadService {
     private final ObjectProvider<PluginStoreAuthProvider> authProvider;
     private final ObjectProvider<PluginStoreFileStorage> fileStorage;
 
+    /** Creates the download service with persistence, configuration, authentication, and file storage. */
     public PluginStoreDownloadService(DataManager dataManager, PluginStoreProperties properties,
                                       ObjectProvider<PluginStoreAuthProvider> authProvider,
                                       ObjectProvider<PluginStoreFileStorage> fileStorage) {
@@ -29,11 +31,13 @@ public class PluginStoreDownloadService {
         this.fileStorage = fileStorage;
     }
 
+    /** Resolves the current artifact for a published plugin and increments its download count. */
     public Path getDownloadPath(String slug) {
         PluginStorePlugin plugin = getPublishedPlugin(slug);
         return resolveAuthorizedDownload(plugin, plugin.getArtifactPath());
     }
 
+    /** Resolves a historical release artifact for a published plugin and increments its download count. */
     public Path getVersionDownloadPath(String slug, String version) {
         PluginStorePlugin plugin = getPublishedPlugin(slug);
         PluginStoreVersion pluginVersion = dataManager.load(PluginStoreVersion.class)
@@ -43,6 +47,7 @@ public class PluginStoreDownloadService {
         return resolveAuthorizedDownload(plugin, pluginVersion.getArtifactPath());
     }
 
+    /** Enforces license checks for paid plugins, resolves the file, and records the download. */
     private Path resolveAuthorizedDownload(PluginStorePlugin plugin, String artifactPath) {
         if (plugin.isPaid()) {
             if (!properties.getPaidPlugins().isEnabled()) {
@@ -70,6 +75,7 @@ public class PluginStoreDownloadService {
         return path;
     }
 
+    /** Loads an active published plugin or reports that it is unavailable. */
     private PluginStorePlugin getPublishedPlugin(String slug) {
         return dataManager.load(PluginStorePlugin.class)
                 .query("select p from plugin_StorePlugin p where p.slug = :slug and p.published = true and p.active = true")
@@ -77,6 +83,7 @@ public class PluginStoreDownloadService {
                 .orElseThrow(() -> new IllegalArgumentException("Plugin not found"));
     }
 
+    /** Returns the configured authentication adapter or fails when it is disabled or missing. */
     private PluginStoreAuthProvider requireAuthProvider() {
         if (!properties.getAuth().isEnabled()) {
             throw new SecurityException("Store authentication is not enabled");
@@ -88,6 +95,7 @@ public class PluginStoreDownloadService {
         return auth;
     }
 
+    /** Requires an authenticated user with a non-blank stable identifier within the supported length. */
     private static String requireCurrentUser(PluginStoreAuthProvider auth) {
         if (!auth.isAuthenticated()) {
             throw new SecurityException("Authentication is required");

@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
+/** Handles publisher-owned catalog changes, release uploads, and their authorization and validation rules. */
 @Service
 @ConditionalOnProperty(prefix = "jmix.store", name = "enabled", havingValue = "true", matchIfMissing = true)
 public class PluginStoreManagementService {
@@ -32,6 +33,7 @@ public class PluginStoreManagementService {
     private final ObjectProvider<PluginStoreFileStorage> fileStorage;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
+    /** Creates the management service with persistence, configuration, authentication, and file storage. */
     public PluginStoreManagementService(DataManager dataManager, PluginStoreProperties properties,
                                         ObjectProvider<PluginStoreAuthProvider> authProvider,
                                         ObjectProvider<PluginStoreFileStorage> fileStorage) {
@@ -41,6 +43,7 @@ public class PluginStoreManagementService {
         this.fileStorage = fileStorage;
     }
 
+    /** Creates an unpublished plugin draft owned by the authenticated publisher. */
     @Transactional
     public PluginStorePlugin createPlugin(PluginStorePlugin draft) {
         ensureDeveloperPortalEnabled();
@@ -68,6 +71,7 @@ public class PluginStoreManagementService {
         return dataManager.save(plugin);
     }
 
+    /** Updates editable metadata after verifying the current user can manage the plugin. */
     @Transactional
     public PluginStorePlugin updatePlugin(UUID id, PluginStorePlugin draft) {
         ensureDeveloperPortalEnabled();
@@ -85,6 +89,7 @@ public class PluginStoreManagementService {
         return dataManager.save(plugin);
     }
 
+    /** Changes publication state and requires an artifact before a plugin can be published. */
     @Transactional
     public PluginStorePlugin setPublished(UUID id, boolean published) {
         ensureDeveloperPortalEnabled();
@@ -104,6 +109,7 @@ public class PluginStoreManagementService {
         return dataManager.save(plugin);
     }
 
+    /** Stores a JAR and creates or updates the release record for the plugin's current version. */
     @Transactional
     public PluginStorePlugin uploadArtifact(UUID id, String filename, byte[] content) {
         ensureDeveloperPortalEnabled();
@@ -128,6 +134,7 @@ public class PluginStoreManagementService {
         return plugin;
     }
 
+    /** Stores a validated logo image for a plugin managed by the current user. */
     @Transactional
     public PluginStorePlugin uploadLogo(UUID id, String contentType, byte[] content) {
         ensureDeveloperPortalEnabled();
@@ -138,6 +145,7 @@ public class PluginStoreManagementService {
         return dataManager.save(plugin);
     }
 
+    /** Stores a validated screenshot and assigns it the next display-order value. */
     @Transactional
     public PluginStoreImage uploadScreenshot(UUID id, String contentType, String altText, byte[] content) {
         ensureDeveloperPortalEnabled();
@@ -160,6 +168,7 @@ public class PluginStoreManagementService {
         return dataManager.save(image);
     }
 
+    /** Deletes the plugin's stored logo and clears its metadata when a logo is present. */
     @Transactional
     public void removeLogo(UUID id) {
         ensureDeveloperPortalEnabled();
@@ -173,6 +182,7 @@ public class PluginStoreManagementService {
         }
     }
 
+    /** Deletes a screenshot only after verifying that it belongs to the specified plugin. */
     @Transactional
     public void removeScreenshot(UUID pluginId, UUID imageId) {
         ensureDeveloperPortalEnabled();
@@ -187,17 +197,20 @@ public class PluginStoreManagementService {
         dataManager.remove(image);
     }
 
+    /** Loads a plugin by identifier or reports that it does not exist. */
     private PluginStorePlugin loadById(UUID id) {
         return dataManager.load(PluginStorePlugin.class).id(id).optional()
                 .orElseThrow(() -> new IllegalArgumentException("Plugin not found"));
     }
 
+    /** Prevents publisher operations when the developer portal feature is disabled. */
     private void ensureDeveloperPortalEnabled() {
         if (!properties.getDeveloperPortal().isEnabled()) {
             throw new IllegalStateException("The developer portal is disabled");
         }
     }
 
+    /** Requires the authenticated user to own the plugin or hold the store administrator permission. */
     private void requirePluginManager(PluginStorePlugin plugin) {
         PluginStoreAuthProvider auth = requireAuthProvider();
         String userId = requireCurrentUser(auth);
@@ -206,6 +219,7 @@ public class PluginStoreManagementService {
         }
     }
 
+    /** Returns the configured authentication adapter or fails when it is disabled or missing. */
     private PluginStoreAuthProvider requireAuthProvider() {
         if (!properties.getAuth().isEnabled()) {
             throw new SecurityException("Store authentication is not enabled");
@@ -217,6 +231,7 @@ public class PluginStoreManagementService {
         return auth;
     }
 
+    /** Returns the configured upload storage or fails when uploads are disabled. */
     private PluginStoreFileStorage requireFileStorage() {
         PluginStoreFileStorage storage = fileStorage.getIfAvailable();
         if (storage == null) {
@@ -225,6 +240,7 @@ public class PluginStoreManagementService {
         return storage;
     }
 
+    /** Requires an authenticated user with a non-blank stable identifier within the supported length. */
     private static String requireCurrentUser(PluginStoreAuthProvider auth) {
         if (!auth.isAuthenticated()) {
             throw new SecurityException("Authentication is required");
@@ -237,6 +253,7 @@ public class PluginStoreManagementService {
         return userId;
     }
 
+    /** Validates editable plugin fields, including slug, version, lengths, price, currency, and external links. */
     private void validateMetadata(PluginStorePlugin draft) {
         if (draft == null) {
             throw new IllegalArgumentException("Plugin metadata is required");
@@ -271,12 +288,14 @@ public class PluginStoreManagementService {
         }
     }
 
+    /** Rejects a positive price when paid-plugin support is disabled. */
     private void validatePaidPluginFeature(BigDecimal price) {
         if (price != null && price.signum() > 0 && !properties.getPaidPlugins().isEnabled()) {
             throw new IllegalStateException("Paid plugins are disabled");
         }
     }
 
+    /** Validates the external-link JSON structure and permits only safe HTTPS URLs. */
     private void validateExternalLinks(String links) {
         try {
             JsonNode root = objectMapper.readTree(links);
@@ -307,6 +326,7 @@ public class PluginStoreManagementService {
         }
     }
 
+    /** Copies user-editable metadata while applying required-field trimming and length checks. */
     private void copyEditableMetadata(PluginStorePlugin source, PluginStorePlugin target) {
         target.setSlug(requiredText(source.getSlug(), "Slug", 120));
         target.setName(requiredText(source.getName(), "Name", 200));
@@ -318,6 +338,7 @@ public class PluginStoreManagementService {
         target.setExternalLinks(source.getExternalLinks());
     }
 
+    /** Applies the configured default currency and validates its three-letter ISO code. */
     private String normalizeCurrency(String currency) {
         String defaultCurrency = properties.getCurrency() == null ? "EUR" : properties.getCurrency();
         String normalized = currency == null || currency.isBlank()
@@ -328,6 +349,7 @@ public class PluginStoreManagementService {
         return normalized;
     }
 
+    /** Normalizes a missing price to zero and rejects negative or out-of-range values. */
     private static BigDecimal normalizePrice(BigDecimal price) {
         BigDecimal normalized = price == null ? BigDecimal.ZERO : price;
         if (normalized.signum() < 0 || normalized.scale() > 4 || normalized.precision() > 19) {
@@ -336,6 +358,7 @@ public class PluginStoreManagementService {
         return normalized.stripTrailingZeros();
     }
 
+    /** Converts comma- or pipe-separated category and tag values into a normalized delimited string. */
     private static String normalizeTokens(String value) {
         if (value == null || value.isBlank()) {
             return "||";
@@ -352,10 +375,12 @@ public class PluginStoreManagementService {
         return normalized;
     }
 
+    /** Trims and lowercases a token while removing the reserved delimiter character. */
     private static String normalizeToken(String value) {
         return value == null ? "" : value.trim().toLowerCase(Locale.ROOT).replace("|", "");
     }
 
+    /** Requires non-blank text, trims surrounding whitespace, and enforces a maximum length. */
     private static String requiredText(String value, String field, int maximumLength) {
         if (value == null || value.isBlank() || value.trim().length() > maximumLength) {
             throw new IllegalArgumentException(field + " is required and must be at most " + maximumLength + " characters");

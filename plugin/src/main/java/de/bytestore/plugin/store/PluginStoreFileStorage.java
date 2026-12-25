@@ -16,15 +16,18 @@ import java.util.Iterator;
 import java.util.UUID;
 import java.util.zip.ZipInputStream;
 
+/** Stores plugin artifacts and images under the configured upload directory with format and path checks. */
 @Service
 @ConditionalOnProperty(prefix = "jmix.store", name = "enabled", havingValue = "true", matchIfMissing = true)
 public class PluginStoreFileStorage {
     private final PluginStoreProperties properties;
 
+    /** Creates the storage service using the configured upload limits and directory. */
     public PluginStoreFileStorage(PluginStoreProperties properties) {
         this.properties = properties;
     }
 
+    /** Validates and stores a JAR, returning its path relative to the upload root. */
     public String saveArtifact(UUID pluginId, String originalFilename, byte[] content) {
         ensureUploadsEnabled();
         if (originalFilename == null || !originalFilename.toLowerCase(java.util.Locale.ROOT).endsWith(".jar")) {
@@ -55,6 +58,7 @@ public class PluginStoreFileStorage {
         return save(pluginId, UUID.randomUUID() + ".jar", content);
     }
 
+    /** Validates and stores a PNG or JPEG image, returning its path relative to the upload root. */
     public String saveImage(UUID pluginId, String contentType, byte[] content) {
         ensureUploadsEnabled();
         validateSize(content);
@@ -92,6 +96,7 @@ public class PluginStoreFileStorage {
         return save(pluginId, UUID.randomUUID() + extension, content);
     }
 
+    /** Resolves an existing stored file while preventing traversal and symbolic-link escapes. */
     public Path resolve(String relativePath) {
         if (relativePath == null || relativePath.isBlank()) {
             throw new IllegalArgumentException("Stored file path is missing");
@@ -113,6 +118,7 @@ public class PluginStoreFileStorage {
         }
     }
 
+    /** Deletes a stored file after safely resolving it beneath the configured upload root. */
     public void delete(String relativePath) {
         try {
             Files.delete(resolve(relativePath));
@@ -121,6 +127,7 @@ public class PluginStoreFileStorage {
         }
     }
 
+    /** Writes content under a generated filename in the plugin-specific storage directory. */
     private String save(UUID pluginId, String filename, byte[] content) {
         if (content == null || content.length == 0) {
             throw new IllegalArgumentException("Uploaded file is empty");
@@ -149,6 +156,7 @@ public class PluginStoreFileStorage {
         }
     }
 
+    /** Rejects empty files and content larger than the configured upload limit. */
     private void validateSize(byte[] content) {
         if (content == null || content.length == 0) {
             throw new IllegalArgumentException("Uploaded file is empty");
@@ -158,12 +166,14 @@ public class PluginStoreFileStorage {
         }
     }
 
+    /** Fails if upload storage is disabled in the store configuration. */
     private void ensureUploadsEnabled() {
         if (!properties.getUploads().isEnabled()) {
             throw new IllegalStateException("Plugin Store uploads are disabled");
         }
     }
 
+    /** Checks whether the byte array begins with the PNG file signature. */
     private static boolean isPng(byte[] bytes) {
         byte[] signature = {(byte) 0x89, 'P', 'N', 'G', 0x0d, 0x0a, 0x1a, 0x0a};
         if (bytes.length < signature.length) {
@@ -177,6 +187,7 @@ public class PluginStoreFileStorage {
         return true;
     }
 
+    /** Checks whether the byte array begins with the JPEG start-of-image marker. */
     private static boolean isJpeg(byte[] bytes) {
         return bytes.length >= 3 && (bytes[0] & 0xff) == 0xff && (bytes[1] & 0xff) == 0xd8
                 && (bytes[2] & 0xff) == 0xff;

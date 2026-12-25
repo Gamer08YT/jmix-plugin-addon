@@ -266,6 +266,22 @@ The add-on provides an optional marketplace accessible from the Plugin List view
 at `/store/{slug}` and a REST API under `/api/store`. The store has its own persisted plugin, image, version, purchase,
 and license records; it does not change the installed-plugin lifecycle or the existing remote repository browser.
 
+### Store UI and Publishing Workflow
+
+The `/store` catalog supports searching by plugin name, publisher, and tags, filtering by category, price type, and
+price range, sorting, and pagination. Each `/store/{slug}` detail page displays the plugin metadata, screenshots,
+external links, and release history, with download or checkout actions as applicable. Downloading a store artifact does
+not install it automatically; the existing plugin management flow remains separate.
+
+Publisher management is currently API-based; the add-on does not provide a publisher dashboard. To publish a plugin:
+
+1. Enable store authentication and register a `PluginStoreAuthProvider` with the host application's identity system.
+   The publisher needs `store:publish` or `store:admin` permission to create a plugin.
+2. Create an unpublished draft with `POST /api/store/plugins`, providing its metadata.
+3. Upload the JAR to `/api/store/plugins/{id}/artifact`; upload a logo and screenshots through the corresponding
+   endpoints if needed. Update the plugin's version metadata before uploading each release.
+4. Publish the draft with `PATCH /api/store/plugins/{id}/publication?published=true`.
+
 ### Configuration
 
 The store is enabled by default. Add the following settings to the host application's `application.properties` to

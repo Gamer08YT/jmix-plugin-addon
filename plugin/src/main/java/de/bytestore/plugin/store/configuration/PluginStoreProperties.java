@@ -5,6 +5,7 @@ import org.springframework.util.unit.DataSize;
 
 import java.nio.file.Path;
 
+/** Configuration properties for store features, pagination, authentication, and upload storage. */
 @ConfigurationProperties(prefix = "jmix.store")
 public class PluginStoreProperties {
     private boolean enabled = true;
@@ -51,6 +52,7 @@ public class PluginStoreProperties {
         return uploads;
     }
 
+    /** Enables or disables an optional store feature. */
     public static class Feature {
         private boolean enabled = true;
 
@@ -63,6 +65,7 @@ public class PluginStoreProperties {
         }
     }
 
+    /** Controls whether the host-provided store authentication adapter is required. */
     public static class Auth {
         private boolean enabled;
 
@@ -75,6 +78,7 @@ public class PluginStoreProperties {
         }
     }
 
+    /** Defines the default and maximum number of catalog results returned per page. */
     public static class Pagination {
         private int defaultPageSize = 20;
         private int maxPageSize = 100;
@@ -96,6 +100,7 @@ public class PluginStoreProperties {
         }
     }
 
+    /** Defines upload storage location, file size limits, and whether uploads are enabled. */
     public static class Uploads {
         private boolean enabled = true;
         private DataSize maxFileSize = DataSize.ofMegabytes(10);

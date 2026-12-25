@@ -29,6 +29,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
+/** REST API for browsing the plugin catalog and managing publisher, purchase, and download operations. */
 @RestController
 @RequestMapping("/api/store")
 @ConditionalOnProperty(prefix = "jmix.store", name = "enabled", havingValue = "true", matchIfMissing = true)
@@ -36,11 +37,13 @@ public class PluginStoreController {
     private final PluginStoreService storeService;
     private final PluginStoreProperties properties;
 
+    /** Creates the controller with the store facade and upload limits. */
     public PluginStoreController(PluginStoreService storeService, PluginStoreProperties properties) {
         this.storeService = storeService;
         this.properties = properties;
     }
 
+    /** Searches published plugins using the supplied filters and zero-based page index. */
     @GetMapping("/plugins")
     public PluginStoreSearchResponse search(
             @RequestParam(required = false) String query,
@@ -57,59 +60,70 @@ public class PluginStoreController {
                 result.page(), result.pageSize(), result.hasNext());
     }
 
+    /** Returns the public details for a published plugin identified by its slug. */
     @GetMapping("/plugins/{slug}")
     public PluginStorePluginDto getPlugin(@PathVariable String slug) {
         return PluginStorePluginDto.from(storeService.getPublishedPlugin(slug));
     }
 
+    /** Lists the screenshots belonging to a published plugin. */
     @GetMapping("/plugins/{slug}/screenshots")
     public List<PluginStoreImageDto> getScreenshots(@PathVariable String slug) {
         return storeService.getScreenshots(slug);
     }
 
+    /** Lists the release history for a published plugin, newest release first. */
     @GetMapping("/plugins/{slug}/versions")
     public List<PluginStoreVersionDto> getVersions(@PathVariable String slug) {
         return storeService.getVersions(slug);
     }
 
+    /** Streams the logo of a published plugin without allowing it to be cached. */
     @GetMapping("/plugins/{slug}/logo")
     public ResponseEntity<Resource> getLogo(@PathVariable String slug) {
         return imageResponse(storeService.getLogoPath(slug));
     }
 
+    /** Streams a screenshot after confirming that it belongs to the requested plugin. */
     @GetMapping("/plugins/{slug}/screenshots/{imageId}")
     public ResponseEntity<Resource> getScreenshot(@PathVariable String slug, @PathVariable UUID imageId) {
         return imageResponse(storeService.getScreenshotPath(slug, imageId));
     }
 
+    /** Downloads the current artifact after applying the plugin's access rules. */
     @GetMapping("/plugins/{slug}/download")
     public ResponseEntity<Resource> download(@PathVariable String slug) {
         Path path = storeService.getDownloadPath(slug);
         return artifactResponse(path, slug + ".jar");
     }
 
+    /** Downloads a specific release after applying the plugin's access rules. */
     @GetMapping("/plugins/{slug}/versions/{version}/download")
     public ResponseEntity<Resource> downloadVersion(@PathVariable String slug, @PathVariable String version) {
         Path path = storeService.getVersionDownloadPath(slug, version);
         return artifactResponse(path, slug + "-" + version + ".jar");
     }
 
+    /** Creates an unpublished plugin draft for the authenticated publisher. */
     @PostMapping("/plugins")
     public ResponseEntity<PluginStorePluginDto> createPlugin(@RequestBody PluginStorePlugin draft) {
         PluginStorePlugin created = storeService.createPlugin(draft);
         return ResponseEntity.status(201).body(PluginStorePluginDto.from(created));
     }
 
+    /** Replaces the editable metadata of a plugin managed by the current publisher. */
     @PutMapping("/plugins/{id}")
     public PluginStorePluginDto updatePlugin(@PathVariable UUID id, @RequestBody PluginStorePlugin draft) {
         return PluginStorePluginDto.from(storeService.updatePlugin(id, draft));
     }
 
+    /** Publishes or unpublishes a plugin managed by the current publisher. */
     @PatchMapping("/plugins/{id}/publication")
     public PluginStorePluginDto setPublished(@PathVariable UUID id, @RequestParam boolean published) {
         return PluginStorePluginDto.from(storeService.setPublished(id, published));
     }
 
+    /** Uploads a JAR artifact and records it as a new release. */
     @PostMapping(value = "/plugins/{id}/artifact", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public PluginStorePluginDto uploadArtifact(@PathVariable UUID id, @RequestParam("file") MultipartFile file) {
         try {
@@ -119,6 +133,7 @@ public class PluginStoreController {
         }
     }
 
+    /** Uploads or replaces a plugin's catalog logo. */
     @PostMapping(value = "/plugins/{id}/logo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public PluginStorePluginDto uploadLogo(@PathVariable UUID id, @RequestParam("file") MultipartFile file) {
         try {
@@ -128,11 +143,13 @@ public class PluginStoreController {
         }
     }
 
+    /** Removes the logo from a plugin managed by the current publisher. */
     @DeleteMapping("/plugins/{id}/logo")
     public void removeLogo(@PathVariable UUID id) {
         storeService.removeLogo(id);
     }
 
+    /** Adds a screenshot to a plugin, retaining optional alternative text for accessibility. */
     @PostMapping(value = "/plugins/{id}/screenshots", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public PluginStoreImageDto uploadScreenshot(@PathVariable UUID id, @RequestParam("file") MultipartFile file,
                                                 @RequestParam(required = false) String altText) {
@@ -144,22 +161,26 @@ public class PluginStoreController {
         }
     }
 
+    /** Removes a screenshot after verifying that it belongs to the managed plugin. */
     @DeleteMapping("/plugins/{id}/screenshots/{imageId}")
     public void removeScreenshot(@PathVariable UUID id, @PathVariable UUID imageId) {
         storeService.removeScreenshot(id, imageId);
     }
 
+    /** Starts a checkout session for a paid plugin through the configured payment provider. */
     @PostMapping("/plugins/{id}/checkout")
     public PluginStorePaymentProvider.CheckoutSession checkout(@PathVariable UUID id) {
         return storeService.createCheckout(id);
     }
 
+    /** Verifies a payment confirmation and creates the corresponding purchase and license. */
     @PostMapping("/purchases/complete")
     public PluginStorePurchaseResult completePurchase(
             @RequestBody PluginStorePaymentProvider.PaymentConfirmation confirmation) {
         return storeService.completePurchase(confirmation);
     }
 
+    /** Builds a non-cacheable image response using the stored file's supported image extension. */
     private static ResponseEntity<Resource> imageResponse(Path path) {
         MediaType mediaType = path.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".png")
                 ? MediaType.IMAGE_PNG : MediaType.IMAGE_JPEG;
@@ -167,6 +188,7 @@ public class PluginStoreController {
                 .body(new FileSystemResource(path));
     }
 
+    /** Reads a non-empty upload after enforcing the configured request-size limit. */
     private byte[] readUpload(MultipartFile file) throws IOException {
         if (file.isEmpty()) {
             throw new IllegalArgumentException("Uploaded file is empty");
@@ -177,6 +199,7 @@ public class PluginStoreController {
         return file.getBytes();
     }
 
+    /** Builds a JAR attachment response with the requested download filename. */
     private static ResponseEntity<Resource> artifactResponse(Path path, String filename) {
         return ResponseEntity.ok().contentType(MediaType.parseMediaType("application/java-archive"))
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(filename).build().toString())

@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
+/** Verifies purchases and issues licenses using host-provided authentication and payment adapters. */
 @Service
 @ConditionalOnProperty(prefix = "jmix.store", name = "enabled", havingValue = "true", matchIfMissing = true)
 public class PluginStorePaymentService {
@@ -21,6 +22,7 @@ public class PluginStorePaymentService {
     private final ObjectProvider<PluginStoreAuthProvider> authProvider;
     private final ObjectProvider<PluginStorePaymentProvider> paymentProvider;
 
+    /** Creates the payment service with persistence, configuration, authentication, and payment providers. */
     public PluginStorePaymentService(DataManager dataManager, PluginStoreProperties properties,
                                      ObjectProvider<PluginStoreAuthProvider> authProvider,
                                      ObjectProvider<PluginStorePaymentProvider> paymentProvider) {
@@ -30,6 +32,7 @@ public class PluginStorePaymentService {
         this.paymentProvider = paymentProvider;
     }
 
+    /** Creates a provider checkout session for an active, published paid plugin and current user. */
     public PluginStorePaymentProvider.CheckoutSession createCheckout(UUID pluginId) {
         if (!properties.getPaidPlugins().isEnabled()) {
             throw new IllegalStateException("Paid plugins are disabled");
@@ -54,6 +57,7 @@ public class PluginStorePaymentService {
         return session;
     }
 
+    /** Verifies the provider confirmation before recording a unique purchase and issuing a license. */
     @Transactional
     public PluginStorePurchaseResult completePurchase(PluginStorePaymentProvider.PaymentConfirmation confirmation) {
         if (!properties.getPaidPlugins().isEnabled()) {
@@ -106,11 +110,13 @@ public class PluginStorePaymentService {
         return new PluginStorePurchaseResult(license.getLicenseKey());
     }
 
+    /** Loads a plugin by identifier or reports that it does not exist. */
     private PluginStorePlugin loadById(UUID id) {
         return dataManager.load(PluginStorePlugin.class).id(id).optional()
                 .orElseThrow(() -> new IllegalArgumentException("Plugin not found"));
     }
 
+    /** Returns the configured authentication adapter or fails when it is disabled or missing. */
     private PluginStoreAuthProvider requireAuthProvider() {
         if (!properties.getAuth().isEnabled()) {
             throw new SecurityException("Store authentication is not enabled");
@@ -122,6 +128,7 @@ public class PluginStorePaymentService {
         return auth;
     }
 
+    /** Requires an authenticated user with a non-blank stable identifier within the supported length. */
     private static String requireCurrentUser(PluginStoreAuthProvider auth) {
         if (!auth.isAuthenticated()) {
             throw new SecurityException("Authentication is required");

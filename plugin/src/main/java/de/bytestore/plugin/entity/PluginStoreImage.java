@@ -11,6 +11,7 @@ import jakarta.persistence.Table;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
+/** Persisted screenshot metadata associated with a plugin listing. */
 @JmixEntity
 @Entity(name = "plugin_StoreImage")
 @Table(name = "PLUGIN_STORE_IMAGE", indexes = @Index(name = "IDX_PLUGIN_STORE_IMAGE_PLUGIN", columnList = "PLUGIN_ID, DISPLAY_ORDER"))

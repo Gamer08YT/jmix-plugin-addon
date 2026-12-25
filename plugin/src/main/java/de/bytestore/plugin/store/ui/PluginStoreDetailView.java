@@ -25,6 +25,7 @@ import org.springframework.context.annotation.Scope;
 
 import java.io.IOException;
 
+/** Renders published plugin details, release history, screenshots, and purchase or download actions. */
 @SpringComponent
 @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
 @ConditionalOnProperty(prefix = "jmix.store", name = "enabled", havingValue = "true", matchIfMissing = true)
@@ -32,6 +33,7 @@ public class PluginStoreDetailView extends VerticalLayout implements BeforeEnter
     private final PluginStoreService storeService;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
+    /** Creates the detail view with the store facade used to load plugin information. */
     public PluginStoreDetailView(PluginStoreService storeService) {
         this.storeService = storeService;
         setWidthFull();
@@ -40,6 +42,7 @@ public class PluginStoreDetailView extends VerticalLayout implements BeforeEnter
         setSpacing(true);
     }
 
+    /** Loads the requested plugin from the route or returns to the catalog when it is unavailable. */
     @Override
     public void beforeEnter(BeforeEnterEvent event) {
         String slug = event.getRouteParameters().get("slug").orElse(null);
@@ -54,6 +57,7 @@ public class PluginStoreDetailView extends VerticalLayout implements BeforeEnter
         }
     }
 
+    /** Renders the plugin metadata and the actions available for its price type. */
     private void renderPlugin(PluginStorePlugin plugin) {
         removeAll();
         add(new Button("← Back to store", event -> UI.getCurrent().navigate("store")));
@@ -97,6 +101,7 @@ public class PluginStoreDetailView extends VerticalLayout implements BeforeEnter
         addVersions(plugin.getSlug());
     }
 
+    /** Adds the published screenshots for a plugin when any are available. */
     private void addScreenshots(String slug) {
         var screenshots = storeService.getScreenshots(slug);
         if (screenshots.isEmpty()) {
@@ -113,6 +118,7 @@ public class PluginStoreDetailView extends VerticalLayout implements BeforeEnter
         }
     }
 
+    /** Adds release notes and download links for the plugin's version history. */
     private void addVersions(String slug) {
         var versions = storeService.getVersions(slug);
         if (versions.isEmpty()) {
@@ -133,6 +139,7 @@ public class PluginStoreDetailView extends VerticalLayout implements BeforeEnter
         }
     }
 
+    /** Renders validated external links and reports malformed stored JSON to the user. */
     private void addExternalLinks(String rawLinks) {
         if (rawLinks == null || rawLinks.isBlank()) {
             return;
@@ -154,6 +161,7 @@ public class PluginStoreDetailView extends VerticalLayout implements BeforeEnter
         }
     }
 
+    /** Starts checkout for the selected plugin and opens the payment provider's checkout URI. */
     private void startCheckout(PluginStorePlugin plugin) {
         try {
             PluginStorePaymentProvider.CheckoutSession checkout = storeService.createCheckout(plugin.getId());

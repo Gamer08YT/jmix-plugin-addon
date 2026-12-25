@@ -14,6 +14,7 @@ import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
+/** Persisted catalog listing containing publisher metadata, pricing, publication state, and artifact paths. */
 @JmixEntity
 @Entity(name = "plugin_StorePlugin")
 @Table(name = "PLUGIN_STORE_PLUGIN", indexes = {
@@ -146,6 +147,7 @@ public class PluginStorePlugin {
     public OffsetDateTime getPublishedAt() { return publishedAt; }
     public void setPublishedAt(OffsetDateTime publishedAt) { this.publishedAt = publishedAt; }
 
+    /** Returns whether the listing has a positive price. */
     public boolean isPaid() {
         return price != null && price.signum() > 0;
     }

@@ -13,6 +13,7 @@ import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
+/** Persisted record of a payment verified by the configured payment provider. */
 @JmixEntity
 @Entity(name = "plugin_StorePurchase")
 @Table(name = "PLUGIN_STORE_PURCHASE", indexes = @Index(name = "IDX_PLUGIN_STORE_PURCHASE_USER_PLUGIN", columnList = "USER_ID, PLUGIN_ID"),

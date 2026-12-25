@@ -13,6 +13,7 @@ import jakarta.persistence.UniqueConstraint;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
+/** Persisted release metadata and artifact path for a particular plugin version. */
 @JmixEntity
 @Entity(name = "plugin_StoreVersion")
 @Table(name = "PLUGIN_STORE_VERSION", indexes = @Index(name = "IDX_PLUGIN_STORE_VERSION_PLUGIN", columnList = "PLUGIN_ID, RELEASED_AT"),

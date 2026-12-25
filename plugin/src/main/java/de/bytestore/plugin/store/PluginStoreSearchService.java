@@ -10,17 +10,20 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+/** Builds and executes filtered, paginated queries over the published plugin catalog. */
 @Service
 @ConditionalOnProperty(prefix = "jmix.store", name = "enabled", havingValue = "true", matchIfMissing = true)
 public class PluginStoreSearchService {
     private final DataManager dataManager;
     private final PluginStoreProperties properties;
 
+    /** Creates the search service with persistence access and catalog pagination settings. */
     public PluginStoreSearchService(DataManager dataManager, PluginStoreProperties properties) {
         this.dataManager = dataManager;
         this.properties = properties;
     }
 
+    /** Validates search constraints, applies filters and sorting, and fetches one extra row to detect more pages. */
     public PluginStorePage search(PluginStoreSearch search) {
         PluginStoreSearch request = search == null
                 ? new PluginStoreSearch(null, PluginStoreSearch.PriceType.ALL, null, null, null,
@@ -84,10 +87,12 @@ public class PluginStoreSearchService {
         return new PluginStorePage(List.copyOf(plugins), page, pageSize, hasNext);
     }
 
+    /** Normalizes a category token to the delimiter-safe form used in persisted category lists. */
     private static String normalizeToken(String value) {
         return value == null ? "" : value.trim().toLowerCase(Locale.ROOT).replace("|", "");
     }
 
+    /** Maps the requested sort option to a fixed query clause rather than accepting arbitrary query text. */
     private static String sortClause(PluginStoreSearch.Sort sort) {
         if (sort == null) {
             return "p.createdAt desc";
@@ -101,6 +106,7 @@ public class PluginStoreSearchService {
         };
     }
 
+    /** Holds a named value that will be bound to the catalog query. */
     private record QueryParameter(String name, Object value) {
     }
 }

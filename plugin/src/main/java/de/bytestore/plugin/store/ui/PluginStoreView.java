@@ -25,6 +25,7 @@ import org.springframework.context.annotation.Scope;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 
+/** Renders the searchable plugin catalog with filters, sorting, badges, and pagination. */
 @SpringComponent
 @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
 @ConditionalOnProperty(prefix = "jmix.store", name = "enabled", havingValue = "true", matchIfMissing = true)
@@ -43,6 +44,7 @@ public class PluginStoreView extends VerticalLayout {
     private int page;
     private int pageSize = 20;
 
+    /** Builds the catalog layout and loads the first result page. */
     public PluginStoreView(PluginStoreService storeService) {
         this.storeService = storeService;
         setSizeFull();
@@ -125,6 +127,7 @@ public class PluginStoreView extends VerticalLayout {
         loadPlugins();
     }
 
+    /** Fetches the current page and refreshes the cards and paging controls. */
     private void loadPlugins() {
         try {
             PluginStorePage result = storeService.search(new PluginStoreSearch(searchField.getValue(),
@@ -142,6 +145,7 @@ public class PluginStoreView extends VerticalLayout {
         }
     }
 
+    /** Builds a catalog card with plugin metadata, status badges, price, and detail navigation. */
     private Component pluginCard(PluginStorePlugin plugin) {
         VerticalLayout card = new VerticalLayout();
         card.setPadding(true);
@@ -178,6 +182,7 @@ public class PluginStoreView extends VerticalLayout {
         return card;
     }
 
+    /** Creates a compact status badge using the supplied label and background color. */
     private static Span statusBadge(String label, String background) {
         Span badge = new Span(label);
         badge.getStyle().set("background", background);
@@ -187,6 +192,7 @@ public class PluginStoreView extends VerticalLayout {
         return badge;
     }
 
+    /** Parses an optional price filter, returning {@code null} when the field is blank. */
     private static BigDecimal parsePrice(TextField field) {
         String value = field.getValue();
         return value == null || value.isBlank() ? null : new BigDecimal(value.trim());
