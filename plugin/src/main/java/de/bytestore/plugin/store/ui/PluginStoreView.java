@@ -1,6 +1,7 @@
 package de.bytestore.plugin.store.ui;
 
 import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.combobox.ComboBox;
@@ -9,10 +10,12 @@ import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.H3;
 import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextField;
+import com.vaadin.flow.server.auth.AnonymousAllowed;
 import com.vaadin.flow.spring.annotation.SpringComponent;
 import de.bytestore.plugin.entity.PluginStorePlugin;
 import de.bytestore.plugin.store.PluginStorePage;
@@ -26,6 +29,8 @@ import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 
 /** Renders the searchable plugin catalog with filters, sorting, badges, and pagination. */
+@CssImport("./styles/plugin-addon.css")
+@AnonymousAllowed
 @SpringComponent
 @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
 @ConditionalOnProperty(prefix = "jmix.store", name = "enabled", havingValue = "true", matchIfMissing = true)
@@ -48,9 +53,24 @@ public class PluginStoreView extends VerticalLayout {
     public PluginStoreView(PluginStoreService storeService) {
         this.storeService = storeService;
         setSizeFull();
-        setPadding(true);
-        setSpacing(true);
-        add(new H2("Plugin Store"));
+        setPadding(false);
+        setSpacing(false);
+        addClassName("plugin-store");
+        getStyle().set("max-width", "86rem");
+        getStyle().set("margin", "0 auto");
+        getStyle().set("gap", "1.25rem");
+        getStyle().set("padding", "clamp(1rem, 3vw, 2rem)");
+
+        H2 title = new H2("Plugin Store");
+        title.getStyle().set("margin", "0");
+        title.getStyle().set("font-size", "clamp(1.6rem, 3vw, 2.25rem)");
+        Paragraph subtitle = new Paragraph("Discover, install and manage plugins for your Jmix application.");
+        subtitle.getStyle().set("margin", "0.25rem 0 0");
+        subtitle.getStyle().set("color", "var(--lumo-secondary-text-color)");
+        VerticalLayout heading = new VerticalLayout(title, subtitle);
+        heading.setPadding(false);
+        heading.setSpacing(false);
+        add(heading);
 
         searchField.setPlaceholder("Search plugins, publishers, tags…");
         searchField.setClearButtonVisible(true);
@@ -89,6 +109,10 @@ public class PluginStoreView extends VerticalLayout {
         sidebar.setWidth("min(18rem, 100%)");
         sidebar.getStyle().set("border", "1px solid var(--lumo-contrast-10pct)");
         sidebar.getStyle().set("border-radius", "var(--lumo-border-radius-l)");
+        sidebar.getStyle().set("background", "var(--lumo-base-color)");
+        sidebar.getStyle().set("box-shadow", "var(--lumo-box-shadow-xs)");
+        sidebar.getStyle().set("flex", "0 0 18rem");
+        sidebar.addClassName("plugin-store-sidebar");
         categoryField.setWidthFull();
         priceType.setWidthFull();
         minimumPriceField.setWidthFull();
@@ -98,12 +122,18 @@ public class PluginStoreView extends VerticalLayout {
 
         cards.setWidthFull();
         cards.getStyle().set("display", "grid");
-        cards.getStyle().set("grid-template-columns", "repeat(auto-fill, minmax(min(100%, 17rem), 1fr))");
-        cards.getStyle().set("gap", "1rem");
+        cards.getStyle().set("grid-template-columns", "repeat(auto-fill, minmax(min(100%, 16.5rem), 1fr))");
+        cards.getStyle().set("gap", "clamp(0.75rem, 2vw, 1.25rem)");
         HorizontalLayout searchRow = new HorizontalLayout(searchField, searchButton);
         searchRow.setWidthFull();
         searchRow.setAlignItems(Alignment.END);
         searchRow.getStyle().set("flex-wrap", "wrap");
+        searchRow.getStyle().set("background", "var(--lumo-base-color)");
+        searchRow.getStyle().set("border", "1px solid var(--lumo-contrast-10pct)");
+        searchRow.getStyle().set("border-radius", "var(--lumo-border-radius-l)");
+        searchRow.getStyle().set("padding", "0.75rem");
+        searchField.setWidthFull();
+        searchButton.addThemeNames("primary");
 
         previous.addClickListener(event -> {
             page = Math.max(0, page - 1);
@@ -115,6 +145,9 @@ public class PluginStoreView extends VerticalLayout {
         });
         HorizontalLayout paging = new HorizontalLayout(previous, pageLabel, next);
         paging.setAlignItems(Alignment.CENTER);
+        paging.setWidthFull();
+        paging.getStyle().set("justify-content", "center");
+        paging.getStyle().set("padding", "0.5rem");
         VerticalLayout results = new VerticalLayout(searchRow, cards, paging);
         results.setWidthFull();
         results.setPadding(false);
@@ -136,7 +169,18 @@ public class PluginStoreView extends VerticalLayout {
             page = result.page();
             pageSize = result.pageSize();
             cards.removeAll();
-            result.plugins().stream().map(this::pluginCard).forEach(cards::add);
+            if (result.plugins().isEmpty()) {
+                Div empty = new Div();
+                empty.getStyle().set("grid-column", "1 / -1");
+                empty.getStyle().set("text-align", "center");
+                empty.getStyle().set("padding", "3rem 1rem");
+                empty.getStyle().set("border", "1px dashed var(--lumo-contrast-20pct)");
+                empty.getStyle().set("border-radius", "var(--lumo-border-radius-l)");
+                empty.add(new H3("No plugins found"), new Paragraph("Try a broader search or reset the filters."));
+                cards.add(empty);
+            } else {
+                result.plugins().stream().map(this::pluginCard).forEach(cards::add);
+            }
             pageLabel.setText("Page " + (page + 1));
             previous.setEnabled(page > 0);
             next.setEnabled(result.hasNext());
@@ -148,22 +192,39 @@ public class PluginStoreView extends VerticalLayout {
     /** Builds a catalog card with plugin metadata, status badges, price, and detail navigation. */
     private Component pluginCard(PluginStorePlugin plugin) {
         VerticalLayout card = new VerticalLayout();
-        card.setPadding(true);
+        card.setPadding(false);
         card.setSpacing(false);
         card.getStyle().set("border", "1px solid var(--lumo-contrast-10pct)");
         card.getStyle().set("border-radius", "var(--lumo-border-radius-l)");
         card.getStyle().set("box-shadow", "0 1px 3px var(--lumo-contrast-10pct)");
         card.getStyle().set("transition", "transform 120ms ease, box-shadow 120ms ease");
+        card.getStyle().set("overflow", "hidden");
+        card.getStyle().set("background", "var(--lumo-base-color)");
+        card.getStyle().set("min-height", "19rem");
+        card.getStyle().set("padding", "1.25rem");
+        card.getStyle().set("cursor", "default");
+        card.getElement().addEventListener("mouseenter", ignored -> {
+            card.getStyle().set("transform", "translateY(-3px)");
+            card.getStyle().set("box-shadow", "var(--lumo-box-shadow-m)");
+        });
+        card.getElement().addEventListener("mouseleave", ignored -> {
+            card.getStyle().remove("transform");
+            card.getStyle().set("box-shadow", "0 1px 3px var(--lumo-contrast-10pct)");
+        });
         if (plugin.getLogoPath() != null) {
             Image logo = new Image("/api/store/plugins/" + plugin.getSlug() + "/logo", plugin.getName());
-            logo.setWidth("3.5rem");
-            logo.setHeight("3.5rem");
+            logo.setWidth("4rem");
+            logo.setHeight("4rem");
             logo.getStyle().set("object-fit", "contain");
+            logo.getStyle().set("padding", "0.25rem");
+            logo.getStyle().set("border-radius", "0.75rem");
+            logo.getStyle().set("background", "var(--lumo-contrast-5pct)");
             card.add(logo);
         }
         H3 title = new H3(plugin.getName());
-        title.getStyle().set("margin", "0.5rem 0 0.25rem");
+        title.getStyle().set("margin", "1rem 0 0.25rem");
         card.add(title, new Span(plugin.getSummary()), new Span("By " + plugin.getPublisherName()));
+        card.setFlexGrow(1, title);
         if (plugin.getPublishedAt() != null && plugin.getPublishedAt().isAfter(OffsetDateTime.now().minusDays(30))) {
             card.add(statusBadge("New", "var(--lumo-primary-color-10pct)"));
         }

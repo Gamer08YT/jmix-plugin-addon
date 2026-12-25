@@ -15,7 +15,7 @@
         <action id="closeAction" type="detail_close"/>
     </actions>
     <layout>
-        <vbox spacing="false" padding="false" width="100%" height="100%">
+        <vbox classNames="plugin-addon-view" spacing="false" padding="false" width="100%" height="100%">
             <tabSheet id="pluginTabSheet" themeNames="bordered centered" width="100%">
                 <tab id="general" label="msg://general">
                     <formLayout id="form" dataContainer="pluginDc">
@@ -54,7 +54,7 @@
                     </vbox>
                 </tab>
             </tabSheet>
-            <hbox id="detailActions">
+            <hbox id="detailActions" classNames="detail-actions">
                 <button id="closeButton" action="closeAction"/>
                 <button id="downloadButton" icon="lumo:download" text="msg://download"/>
                 <button id="termsButton" icon="lumo:info-circle" text="msg://installationTerms"/>

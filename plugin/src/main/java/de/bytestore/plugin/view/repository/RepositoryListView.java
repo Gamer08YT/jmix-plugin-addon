@@ -1,6 +1,7 @@
 package de.bytestore.plugin.view.repository;
 
 import com.vaadin.flow.router.Route;
+import com.vaadin.flow.component.dependency.CssImport;
 import de.bytestore.plugin.entity.Repository;
 import io.jmix.flowui.view.*;
 
@@ -24,6 +25,7 @@ import io.jmix.flowui.view.*;
  * plugin management repositories, their URIs, enabled status, and metadata like creation details.
  */
 @Route(value = "repositories", layout = DefaultMainViewParent.class)
+@CssImport("./styles/plugin-addon.css")
 @ViewController(id = "plugin_Repository.list")
 @ViewDescriptor(path = "repository-list-view.xml")
 @LookupComponent("repositoriesDataGrid")

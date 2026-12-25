@@ -1,6 +1,7 @@
 package de.bytestore.plugin.view.plugin;
 
 import com.vaadin.flow.component.AttachEvent;
+import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.ClickEvent;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
@@ -82,6 +83,7 @@ import java.util.concurrent.TimeUnit;
  * storage system and ensures the new or updated state is consistent with the framework.
  */
 @Route(value = "plugins/:id", layout = DefaultMainViewParent.class)
+@CssImport("./styles/plugin-addon.css")
 @ViewController(id = "plugin_Plugin.detail")
 @ViewDescriptor(path = "plugin-detail-view.xml")
 @EditedEntityContainer("pluginDc")

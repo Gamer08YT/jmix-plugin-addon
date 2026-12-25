@@ -6,6 +6,7 @@ import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.shared.Tooltip;
+import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.router.Route;
 import de.bytestore.plugin.entity.Plugin;
 import de.bytestore.plugin.entity.PluginState;
@@ -63,6 +64,7 @@ import java.util.concurrent.TimeUnit;
  * - {@link DataGrid} to display and interact with the plugin list.
  */
 @Route(value = "plugins", layout = DefaultMainViewParent.class)
+@CssImport("./styles/plugin-addon.css")
 @ViewController(id = "plugin_Plugin.list")
 @ViewDescriptor(path = "plugin-list-view.xml")
 @LookupComponent("pluginsDataGrid")

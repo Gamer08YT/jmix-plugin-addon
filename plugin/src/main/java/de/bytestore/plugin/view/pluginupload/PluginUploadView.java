@@ -2,6 +2,7 @@ package de.bytestore.plugin.view.pluginupload;
 
 
 import com.vaadin.flow.component.ClickEvent;
+import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.Html;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.checkbox.Checkbox;
@@ -51,6 +52,7 @@ import java.util.Optional;
  * - Handles button click events for finalizing the plugin submission process.
  */
 @Route(value = "plugin-upload-view", layout = DefaultMainViewParent.class)
+@CssImport("./styles/plugin-addon.css")
 @ViewController(id = "plugin_PluginUploadView")
 @ViewDescriptor(path = "plugin-upload-view.xml")
 public class PluginUploadView extends StandardView {

@@ -25,7 +25,7 @@
         <action id="selectAction" type="lookup_select"/>
         <action id="discardAction" type="lookup_discard"/>
     </actions>
-    <layout>
+    <layout classNames="plugin-addon-view">
         <genericFilter id="genericFilter"
                        dataLoader="repositoriesDl">
             <properties include=".*"/>

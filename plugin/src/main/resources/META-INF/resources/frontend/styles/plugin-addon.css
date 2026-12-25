@@ -1,0 +1,116 @@
+.plugin-addon-view {
+  box-sizing: border-box;
+  min-height: 100%;
+  background: linear-gradient(180deg,
+    var(--lumo-contrast-5pct) 0,
+    var(--lumo-base-color) 12rem);
+  padding: clamp(0.75rem, 2vw, 1.5rem);
+}
+
+.plugin-addon-view .buttons-panel {
+  width: 100%;
+  flex-wrap: wrap;
+  gap: var(--lumo-space-s);
+  align-items: center;
+  padding: var(--lumo-space-s);
+  margin-bottom: var(--lumo-space-s);
+  border: 1px solid var(--lumo-contrast-10pct);
+  border-radius: var(--lumo-border-radius-l);
+  background: var(--lumo-base-color);
+  box-shadow: var(--lumo-box-shadow-xs);
+}
+
+.plugin-addon-view vaadin-data-grid {
+  border: 1px solid var(--lumo-contrast-10pct);
+  border-radius: var(--lumo-border-radius-l);
+  background: var(--lumo-base-color);
+  box-shadow: var(--lumo-box-shadow-xs);
+  overflow: hidden;
+}
+
+.plugin-addon-view vaadin-tabsheet,
+.plugin-addon-view vaadin-form-layout,
+.plugin-addon-view vaadin-vertical-layout {
+  box-sizing: border-box;
+}
+
+.plugin-addon-view vaadin-tabsheet {
+  border: 1px solid var(--lumo-contrast-10pct);
+  border-radius: var(--lumo-border-radius-l);
+  background: var(--lumo-base-color);
+  box-shadow: var(--lumo-box-shadow-xs);
+  overflow: hidden;
+}
+
+.plugin-addon-view vaadin-form-layout {
+  padding: clamp(0.75rem, 2vw, 1.25rem);
+}
+
+.plugin-addon-view .detail-actions,
+.plugin-addon-view .lookup-actions {
+  width: 100%;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--lumo-space-s);
+  padding-top: var(--lumo-space-s);
+}
+
+.plugin-upload {
+  box-sizing: border-box;
+  max-width: 48rem;
+  width: 100%;
+  margin: 0 auto;
+  padding: clamp(1rem, 4vw, 2.5rem);
+  gap: var(--lumo-space-l);
+  border: 1px solid var(--lumo-contrast-10pct);
+  border-radius: var(--lumo-border-radius-l);
+  background: var(--lumo-base-color);
+  box-shadow: var(--lumo-box-shadow-xs);
+}
+
+.plugin-store-sidebar {
+  flex: 0 0 18rem;
+}
+
+.plugin-store-detail-hero {
+  box-sizing: border-box;
+}
+
+.plugin-store-detail-grid {
+  box-sizing: border-box;
+}
+
+@media (max-width: 52rem) {
+  .plugin-store-sidebar {
+    flex: 1 1 100%;
+  }
+
+  .plugin-store-detail-hero,
+  .plugin-store-detail-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .plugin-store-detail-hero vaadin-vertical-layout {
+    align-items: flex-start !important;
+  }
+}
+
+@media (max-width: 48rem) {
+  .plugin-addon-view {
+    padding: 0.5rem;
+  }
+
+  .plugin-addon-view .buttons-panel,
+  .plugin-addon-view .detail-actions {
+    align-items: stretch;
+  }
+
+  .plugin-addon-view .buttons-panel vaadin-button,
+  .plugin-addon-view .detail-actions vaadin-button {
+    flex: 1 1 10rem;
+  }
+
+  .plugin-upload {
+    margin: 0;
+  }
+}

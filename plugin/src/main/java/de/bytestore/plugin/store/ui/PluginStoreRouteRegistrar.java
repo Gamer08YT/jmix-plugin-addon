@@ -15,7 +15,7 @@ public class PluginStoreRouteRegistrar implements VaadinServiceInitListener {
     @Override
     @SuppressWarnings("unchecked")
     public void serviceInit(ServiceInitEvent event) {
-        RouteConfiguration routeConfiguration = RouteConfiguration.forRegistry(event.getSource().getRouter().getRegistry());
+        RouteConfiguration routeConfiguration = RouteConfiguration.forApplicationScope();
         routeConfiguration.setRoute("plugin-store", PluginStoreView.class, DefaultMainViewParent.class);
         routeConfiguration.setRoute("plugin-store/:slug", PluginStoreDetailView.class, DefaultMainViewParent.class);
     }
