@@ -132,7 +132,7 @@ public class PluginListView extends StandardListView<Plugin> {
     @Subscribe
     public void onInit(final InitEvent event) {
         pluginStoreButton.setVisible(pluginStoreProperties.isEnabled());
-        pluginStoreButton.addClickListener(clickEvent -> UI.getCurrent().navigate("store"));
+        pluginStoreButton.addClickListener(clickEvent -> UI.getCurrent().navigate("plugin-store"));
 
         // Add Version Badge.
         Grid.Column<Plugin> versionIO = pluginsDataGrid.addComponentColumn(plugin -> {

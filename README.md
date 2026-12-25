@@ -45,16 +45,20 @@ compileOnly 'org.eclipse.persistence:org.eclipse.persistence.jpa'
 
 The Add-on provides the following built-in views:
 
-- PluginListView [/plugins]
-- PluginDetailView [/plugins/{id}]
-- RepositoryListView [/repositories]
-- RepositoryDetailView [/repositories/{id}]
-- PluginUploadView [/plugin-upload-view]
+- `PluginListView` (`/plugins`): Lists installed plugins and provides lifecycle actions such as start, stop, enable,
+  disable, update, and delete, along with version and update status.
+- `PluginDetailView` (`/plugins/{id}`): Shows an installed plugin's details, settings, changelog, license, and About
+  information, with actions to download or remove it.
+- `RepositoryListView` (`/repositories`): Lists and manages the configured plugin repositories.
+- `RepositoryDetailView` (`/repositories/{id}`): Displays and edits an individual plugin repository.
+- `PluginUploadView` (`/plugin-upload-view`): Uploads and validates a plugin archive, handles any installation terms,
+  and completes installation.
 
 When the plugin store is enabled, it also provides:
 
-- PluginStoreView [/store]
-- PluginStoreDetailView [/store/{slug}]
+- `PluginStoreView` (`/plugin-store`): Browses published plugins with search, filters, sorting, and pagination.
+- `PluginStoreDetailView` (`/plugin-store/{slug}`): Shows a plugin's listing, screenshots, and release history, with
+  download or checkout actions as applicable.
 
 ### Plugin Routes and Views
 
@@ -268,14 +272,14 @@ plugins.version.exact=true
 
 ## Plugin Store
 
-The add-on provides an optional marketplace accessible from the Plugin List view at `/store`, with plugin detail routes
-at `/store/{slug}` and a REST API under `/api/store`. The store has its own persisted plugin, image, version, purchase,
+The add-on provides an optional marketplace accessible from the Plugin List view at `/plugin-store`, with plugin detail routes
+at `/plugin-store/{slug}` and a REST API under `/api/store`. The store has its own persisted plugin, image, version, purchase,
 and license records; it does not change the installed-plugin lifecycle or the existing remote repository browser.
 
 ### Store UI and Publishing Workflow
 
-The `/store` catalog supports searching by plugin name, publisher, and tags, filtering by category, price type, and
-price range, sorting, and pagination. Each `/store/{slug}` detail page displays the plugin metadata, screenshots,
+The `/plugin-store` catalog supports searching by plugin name, publisher, and tags, filtering by category, price type, and
+price range, sorting, and pagination. Each `/plugin-store/{slug}` detail page displays the plugin metadata, screenshots,
 external links, and release history, with download or checkout actions as applicable. Downloading a store artifact does
 not install it automatically; the existing plugin management flow remains separate.
 

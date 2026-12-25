@@ -177,7 +177,7 @@ public class PluginStoreView extends VerticalLayout {
                 ? "var(--lumo-contrast-10pct)" : "var(--lumo-success-color-10pct)");
         price.getStyle().set("border-radius", "var(--lumo-border-radius-m)");
         price.getStyle().set("padding", "0.25rem 0.5rem");
-        Button details = new Button("View details", event -> UI.getCurrent().navigate("store/" + plugin.getSlug()));
+        Button details = new Button("View details", event -> UI.getCurrent().navigate("plugin-store/" + plugin.getSlug()));
         card.add(price, details);
         return card;
     }

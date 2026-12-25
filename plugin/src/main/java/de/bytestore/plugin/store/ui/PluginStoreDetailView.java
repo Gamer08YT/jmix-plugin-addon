@@ -47,20 +47,20 @@ public class PluginStoreDetailView extends VerticalLayout implements BeforeEnter
     public void beforeEnter(BeforeEnterEvent event) {
         String slug = event.getRouteParameters().get("slug").orElse(null);
         if (slug == null) {
-            event.rerouteTo("store");
+            event.rerouteTo("plugin-store");
             return;
         }
         try {
             renderPlugin(storeService.getPublishedPlugin(slug));
         } catch (IllegalArgumentException e) {
-            event.rerouteTo("store");
+            event.rerouteTo("plugin-store");
         }
     }
 
     /** Renders the plugin metadata and the actions available for its price type. */
     private void renderPlugin(PluginStorePlugin plugin) {
         removeAll();
-        add(new Button("← Back to store", event -> UI.getCurrent().navigate("store")));
+        add(new Button("← Back to store", event -> UI.getCurrent().navigate("plugin-store")));
         if (plugin.getLogoPath() != null) {
             Image logo = new Image("/api/store/plugins/" + plugin.getSlug() + "/logo", plugin.getName());
             logo.setWidth("5rem");
