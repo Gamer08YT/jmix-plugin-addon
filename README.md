@@ -43,12 +43,18 @@ compileOnly 'org.eclipse.persistence:org.eclipse.persistence.jpa'
 
 ## Provided Views
 
-The Add-on comes with 4 included Views.
+The Add-on provides the following built-in views:
 
 - PluginListView [/plugins]
 - PluginDetailView [/plugins/{id}]
 - RepositoryListView [/repositories]
 - RepositoryDetailView [/repositories/{id}]
+- PluginUploadView [/plugin-upload-view]
+
+When the plugin store is enabled, it also provides:
+
+- PluginStoreView [/store]
+- PluginStoreDetailView [/store/{slug}]
 
 ### Plugin Routes and Views
 
